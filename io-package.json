@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "sonos-radio",
-    "version": "0.3.0",
+    "version": "0.4.0",
     "news": {
+      "0.4.0": {
+        "en": "WiiM: presets of the WiiM app (playlists, stations, Spotify / Tidal lists) as rooms.<room>.preset, next / prev / pause / resume as rooms.<room>.control",
+        "de": "WiiM: Voreinstellungen der WiiM-App (Playlists, Sender, Spotify-/Tidal-Listen) als rooms.<raum>.preset, Weiter / Zurück / Pause / Abspielen als rooms.<raum>.control"
+      },
       "0.3.0": {
         "en": "WiiM (LinkPlay) streamers as own rooms: play the station's stream URL, volume, stop, title, start volume - also in the SmartView radio tile",
         "de": "WiiM- (LinkPlay-) Streamer als eigene Räume: Sender-Stream abspielen, Lautstärke, Stopp, Titel, Startlautstärke – auch in der SmartView-Radio-Kachel"

@@ -209,6 +209,14 @@ async function fakeWiim(name) {
             w.status = 'play';
         } else if (cmd === 'setPlayerCmd:stop') {
             w.status = 'stop';
+        } else if (cmd === 'getPresetInfo') {
+            body = JSON.stringify({ preset_num: 3, preset_list: [{ number: 1, name: 'Ö3', source: 'TuneIn' }, { number: 3, name: 'Morgen-Playlist', source: 'Spotify' }, { number: 2, name: hex('Chillout'), source: 'Tidal' }] });
+        } else if (cmd.startsWith('MCUKeyShortClick:')) {
+            w.preset = Number(cmd.split(':')[1]);
+            w.status = 'play';
+        } else if (['setPlayerCmd:next', 'setPlayerCmd:prev', 'setPlayerCmd:pause', 'setPlayerCmd:resume'].includes(cmd)) {
+            w.last = cmd;
+            w.status = cmd.endsWith('pause') ? 'pause' : 'play';
         } else if (cmd.startsWith('setPlayerCmd:vol:')) {
             w.vol = Number(cmd.split(':')[2]);
         } else {
@@ -255,6 +263,31 @@ test('WiiM: own room, plays the stream URL, volume, stop, title (hex), start vol
     await radio.refresh();
     assert.equal(radio.status().rooms.find(r => r.id === 'wiim_pro_bad').online, false);
     await assert.rejects(radio.play(['wiim_pro_bad'], 'oe3'), /nicht erreichbar/);
+});
+
+test('WiiM: presets of the WiiM app (playlists) and next / pause', async t => {
+    const w = await fakeWiim('WiiM Amp');
+    t.after(() => w.server.close());
+    const radio = new Radio({ stations: STATIONS, wiim: [{ name: 'Wohnzimmer', host: w.host }], log: quiet, pollInterval: 100000, discoverFn: async () => [] });
+    t.after(() => radio.close());
+    await radio.start();
+    const room = radio.status().rooms[0];
+    assert.deepEqual(room.presets, [{ n: 1, name: 'Ö3' }, { n: 2, name: 'Chillout' }, { n: 3, name: 'Morgen-Playlist' }]);
+    await radio.playPreset('wohnzimmer', 3);
+    assert.equal(w.preset, 3);
+    const now = radio.status().rooms[0];
+    assert.equal(now.playing, true);
+    assert.equal(now.preset, 3);
+    assert.equal(now.stationName, 'Morgen-Playlist');
+    await radio.control('wohnzimmer', 'next');
+    assert.equal(w.last, 'setPlayerCmd:next');
+    await radio.control('wohnzimmer', 'pause');
+    assert.equal(radio.status().rooms[0].playing, false);
+    await assert.rejects(radio.playPreset('wohnzimmer', 9), /gibt es nicht/);
+    await assert.rejects(radio.control('wohnzimmer', 'reboot'), /Unbekannter Befehl/);
+    // a station from the list afterwards: no preset any more
+    await radio.play(['wohnzimmer'], 'oe3');
+    assert.equal(radio.status().rooms[0].preset, 0);
 });
 
 test('WiiM only (no Sonos in the house): rooms work, no discovery error', async t => {

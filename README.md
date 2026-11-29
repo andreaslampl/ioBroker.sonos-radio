@@ -68,6 +68,10 @@ WiiM wird ein eigener Raum – auf der Radio-Seite, als Datenpunkte `rooms.<raum
 - Lautstärke, Stopp, Startlautstärke und der laufende Titel funktionieren wie bei Sonos.
 - WiiM und Sonos lassen sich **nicht gemeinsam gruppieren** (verschiedene Systeme). Mehrere Räume auf einmal geht trotzdem: jedes Gerät
   spielt denselben Sender, aber nicht ganz synchron.
+- **Voreinstellungen der WiiM-App** (Presets: Playlists, Sender, Spotify-/Tidal-Listen …) erscheinen als Datenpunkt
+  `rooms.<raum>.preset` (Nummer mit Namen; Nummer schreiben = abspielen) und in der SmartView-Radio-Kachel als Knöpfe.
+  `rooms.<raum>.control` = `next` / `prev` / `pause` / `resume` (weiter, zurück, Pause, weiter abspielen). Neue oder geänderte
+  Presets werden nach spätestens 10 Minuten übernommen.
 - Angesprochen wird die lokale HTTP-Schnittstelle des WiiM (HTTPS mit eigenem Zertifikat, ältere LinkPlay-Geräte http) – keine Cloud.
 
 ## In VIS-2 einbinden

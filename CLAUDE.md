@@ -44,6 +44,12 @@ no dependency on the sonos adapter.
   candidates (a WiiM answered the SOAP request with an empty list -> all Sonos rooms went offline), play() splits targets (WiiM
   need station.url, start volume, no grouping), stop() -> WiiM stop. Tests with a fake LinkPlay server (http); https checked once
   in the scratchpad (self-signed). Not yet with the owner's WiiM.
+- 0.4.0: owner asked to control the WiiM playlists from SmartView -> WiimPlayer `presets()` (getPresetInfo preset_list
+  {number, name (maybe hex), source}, 1-20), `playPreset(n)` (MCUKeyShortClick:n), `control(next|prev|pause|resume)`;
+  Radio loads presets every 10 min, `playPreset()` / `control()`, status `wiim`, `presets`, `preset` (lastPreset; its name becomes
+  stationName while playing); main `wiimObjects()` creates `rooms.<id>.preset` (number, states 0 '–' + presets) and `.control`
+  (string, reset to '' after the command). getPresetInfo / MCUKeyShortClick taken from the WiiM HTTP API description, not yet
+  checked on the owner's WiiM.
 
 ## Conventions
 

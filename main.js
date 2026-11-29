@@ -94,7 +94,32 @@ class SonosRadio extends utils.Adapter {
             await this._set(`${p}.title`, r.playing ? r.title : '');
             await this._set(`${p}.volume`, r.volume);
             await this._set(`${p}.group`, r.group.join(', '));
+            if (r.wiim) {
+                await this.wiimObjects(r);
+                await this._set(`${p}.preset`, r.playing ? r.preset || 0 : 0);
+            }
         }
+    }
+
+    /** WiiM rooms: presets of the WiiM app (number with their names) and next / prev / pause / resume */
+    async wiimObjects(r) {
+        const states = Object.fromEntries([[0, '–'], ...r.presets.map(p => [p.n, p.name])]);
+        const key = JSON.stringify(states);
+        this.presetKeys = this.presetKeys || new Map();
+        if (this.presetKeys.get(r.id) === key) {
+            return;
+        }
+        this.presetKeys.set(r.id, key);
+        await this.extendObject(`rooms.${r.id}.preset`, {
+            type: 'state',
+            common: { name: { en: 'Preset of the WiiM app (write number = play)', de: 'Voreinstellung der WiiM-App (Nummer schreiben = abspielen)' }, type: 'number', role: 'media.playlist', read: true, write: true, states, min: 0, max: 20 },
+            native: {},
+        });
+        await this.extendObject(`rooms.${r.id}.control`, {
+            type: 'state',
+            common: { name: { en: 'Control (next / prev / pause / resume)', de: 'Steuerung (weiter / zurück / Pause / weiter abspielen)' }, type: 'string', role: 'media.command', read: true, write: true, states: { next: 'Weiter', prev: 'Zurück', pause: 'Pause', resume: 'Abspielen' } },
+            native: {},
+        });
     }
 
     async createRoomObjects(id, name, stations) {
@@ -122,7 +147,7 @@ class SonosRadio extends utils.Adapter {
         if (!state || state.ack || !this.radio) {
             return;
         }
-        const m = /\.rooms\.([^.]+)\.(station|playing|volume)$/.exec(id);
+        const m = /\.rooms\.([^.]+)\.(station|playing|volume|preset|control)$/.exec(id);
         if (!m) {
             return;
         }
@@ -134,6 +159,16 @@ class SonosRadio extends utils.Adapter {
                 } else {
                     await this.radio.stop([room]);
                 }
+            } else if (key === 'preset') {
+                if (Number(state.val) > 0) {
+                    await this.radio.playPreset(room, state.val);
+                } else {
+                    await this.radio.stop([room]);
+                }
+            } else if (key === 'control') {
+                if (state.val) {
+                    await this.radio.control(room, String(state.val));
+                }
             } else if (key === 'playing') {
                 await (state.val ? this.radio.resume(room) : this.radio.stop([room]));
             } else {
@@ -144,6 +179,9 @@ class SonosRadio extends utils.Adapter {
         }
         // Confirm the write with the real value (also when it did not change).
         this.last.delete(`rooms.${room}.${key}`);
+        if (key === 'control') {
+            await this.setState(`rooms.${room}.control`, '', true);
+        }
         await this.onStatus(this.radio.status()).catch(() => {});
     }
 
