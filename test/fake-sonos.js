@@ -112,7 +112,31 @@ async function fakeHousehold(names, { favorites = [] } = {}) {
             case 'SetVolume':
                 sp.volume = Number(arg('DesiredVolume'));
                 return reply(res, action);
+            case 'RemoveAllTracksFromQueue':
+                sp.queue = [];
+                return reply(res, action);
+            case 'AddURIToQueue':
+                if (sp.coordinator !== sp.uuid) {
+                    return fault(res, 800);
+                }
+                sp.queue = [...(sp.queue || []), arg('EnqueuedURI')];
+                return reply(res, action, '<FirstTrackNumberEnqueued>1</FirstTrackNumberEnqueued>');
+            case 'Next':
+            case 'Previous':
+            case 'Pause':
+                if (sp.coordinator !== sp.uuid) {
+                    return fault(res, 800);
+                }
+                sp.last = action;
+                if (action === 'Pause') {
+                    sp.state = 'PAUSED_PLAYBACK';
+                }
+                return reply(res, action);
             case 'Browse': {
+                if (arg('ObjectID') === 'SQ:') {
+                    const sq = '<DIDL-Lite><container id="SQ:3"><dc:title>Party Mix</dc:title><res>file:///jffs/settings/savedqueues.rsq#3</res></container></DIDL-Lite>';
+                    return reply(res, action, `<Result>${escapeXml(sq)}</Result><NumberReturned>1</NumberReturned>`);
+                }
                 const didl =
                     '<DIDL-Lite>' +
                     favorites

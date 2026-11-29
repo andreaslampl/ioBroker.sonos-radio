@@ -50,6 +50,13 @@ no dependency on the sonos adapter.
   stationName while playing); main `wiimObjects()` creates `rooms.<id>.preset` (number, states 0 '–' + presets) and `.control`
   (string, reset to '' after the command). getPresetInfo / MCUKeyShortClick taken from the WiiM HTTP API description, not yet
   checked on the owner's WiiM.
+- 0.5.0: owner asked for the same with Sonos -> sonos.js `favorites()` now keeps containers (`queue: true`: x-rincon-cpcontainer,
+  savedqueues.rsq or upnp:class object.container), `playlists()` (Browse SQ:, own playlistContainer metadata), `playQueue()`
+  (RemoveAllTracksFromQueue, AddURIToQueue, x-rincon-queue:<uuid>#0, Play), next/previous/pause. Radio `_sonosPresets()` (favorites +
+  playlists, deduped by name, max 40, every 10 min, household wide), `_presetsOf(r)`, playPreset() for Sonos (room leaves a group it is
+  member of; queue or SetAVTransportURI), lastPreset from the current URI (also after restarts, not for queue), control() on the group
+  leader; `_favoriteFor()` uses only non-queue favorites (a station must never start a playlist). main `presetObjects()` for every room
+  with presets. Fake Sonos: queue, Next/Previous/Pause, SQ: browse. Not yet on the owner's Sonos.
 
 ## Conventions
 

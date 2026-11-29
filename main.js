@@ -94,15 +94,15 @@ class SonosRadio extends utils.Adapter {
             await this._set(`${p}.title`, r.playing ? r.title : '');
             await this._set(`${p}.volume`, r.volume);
             await this._set(`${p}.group`, r.group.join(', '));
-            if (r.wiim) {
-                await this.wiimObjects(r);
+            if (r.wiim || (r.presets && r.presets.length)) {
+                await this.presetObjects(r);
                 await this._set(`${p}.preset`, r.playing ? r.preset || 0 : 0);
             }
         }
     }
 
-    /** WiiM rooms: presets of the WiiM app (number with their names) and next / prev / pause / resume */
-    async wiimObjects(r) {
+    /** presets (WiiM app / Sonos favorites + playlists: number with their names) and next / prev / pause / resume */
+    async presetObjects(r) {
         const states = Object.fromEntries([[0, '–'], ...r.presets.map(p => [p.n, p.name])]);
         const key = JSON.stringify(states);
         this.presetKeys = this.presetKeys || new Map();
@@ -112,7 +112,7 @@ class SonosRadio extends utils.Adapter {
         this.presetKeys.set(r.id, key);
         await this.extendObject(`rooms.${r.id}.preset`, {
             type: 'state',
-            common: { name: { en: 'Preset of the WiiM app (write number = play)', de: 'Voreinstellung der WiiM-App (Nummer schreiben = abspielen)' }, type: 'number', role: 'media.playlist', read: true, write: true, states, min: 0, max: 20 },
+            common: { name: r.wiim ? { en: 'Preset of the WiiM app (write number = play)', de: 'Voreinstellung der WiiM-App (Nummer schreiben = abspielen)' } : { en: 'Sonos favorite / playlist (write number = play)', de: 'Sonos-Favorit / Playlist (Nummer schreiben = abspielen)' }, type: 'number', role: 'media.playlist', read: true, write: true, states, min: 0, max: 20 },
             native: {},
         });
         await this.extendObject(`rooms.${r.id}.control`, {

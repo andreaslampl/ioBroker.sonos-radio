@@ -16,6 +16,7 @@ const STATIONS = [
 ];
 const FAVORITES = [
     { title: 'Hitradio Ö3', uri: 'x-sonosapi-stream:s8007?sid=254&flags=8224&sn=0', meta: '<DIDL-Lite><item><dc:title>Hitradio Ö3</dc:title></item></DIDL-Lite>' },
+    { title: 'Spotify Chill', uri: 'x-rincon-cpcontainer:1006206cspotify%3aplaylist%3a37i9?sid=9&flags=8300&sn=1', meta: '<DIDL-Lite><item><dc:title>Spotify Chill</dc:title><upnp:class>object.container.playlistContainer</upnp:class></item></DIDL-Lite>' },
 ];
 
 async function until(fn, ms = 5000) {
@@ -46,7 +47,7 @@ test('helpers: stream URIs and loose names', () => {
     assert.equal(norm('Radio 88,6'), norm('radio 88.6'));
 });
 
-test('player: topology without bonded subs, favorites without containers', async t => {
+test('player: topology without bonded subs, favorites (playlists marked for the queue)', async t => {
     const house = await fakeHousehold(['Küche', 'Terrasse'], { favorites: FAVORITES });
     t.after(() => house.close());
     const p = new SonosPlayer(house.get('Küche').host);
@@ -54,7 +55,10 @@ test('player: topology without bonded subs, favorites without containers', async
     assert.deepEqual(rooms.map(r => r.name).sort(), ['Küche', 'Terrasse']);
     assert.equal(rooms.find(r => r.name === 'Terrasse').host, house.get('Terrasse').host);
     const fav = await p.favorites();
-    assert.deepEqual(fav, [{ title: 'Hitradio Ö3', uri: FAVORITES[0].uri, metadata: FAVORITES[0].meta }]);
+    assert.deepEqual(fav, [
+        { title: 'Hitradio Ö3', uri: FAVORITES[0].uri, metadata: FAVORITES[0].meta },
+        { title: 'Spotify Chill', uri: FAVORITES[1].uri, metadata: FAVORITES[1].meta, queue: true },
+    ]);
     assert.equal((await p.deviceInfo()).roomName, 'Küche');
 });
 
@@ -288,6 +292,38 @@ test('WiiM: presets of the WiiM app (playlists) and next / pause', async t => {
     // a station from the list afterwards: no preset any more
     await radio.play(['wohnzimmer'], 'oe3');
     assert.equal(radio.status().rooms[0].preset, 0);
+});
+
+test('Sonos: favorites + Sonos playlists as presets (playlists via the queue), next / pause', async t => {
+    const { house, radio } = await setup(t);
+    const room = radio.status().rooms.find(r => r.id === 'kueche');
+    assert.deepEqual(room.presets, [{ n: 1, name: 'Hitradio Ö3' }, { n: 2, name: 'Spotify Chill' }, { n: 3, name: 'Party Mix' }]);
+    // a radio favorite plays directly
+    await radio.playPreset('kueche', 1);
+    assert.equal(house.get('Küche').uri, FAVORITES[0].uri);
+    assert.equal(radio.status().rooms.find(r => r.id === 'kueche').preset, 1);
+    // a Spotify playlist favorite: queue
+    await radio.playPreset('kueche', 2);
+    const k = house.get('Küche');
+    assert.deepEqual(k.queue, [FAVORITES[1].uri]);
+    assert.equal(k.uri, `x-rincon-queue:${k.uuid}#0`);
+    assert.equal(k.state, 'PLAYING');
+    let st = radio.status().rooms.find(r => r.id === 'kueche');
+    assert.equal(st.preset, 2);
+    assert.equal(st.stationName, 'Spotify Chill');
+    // Sonos playlist
+    await radio.playPreset('terrasse', 3);
+    assert.deepEqual(house.get('Terrasse').queue, ['file:///jffs/settings/savedqueues.rsq#3']);
+    // next / pause go to the leader of the group
+    await radio.play(['kueche', 'terrasse'], 'kronehit');
+    await radio.control('terrasse', 'next');
+    assert.equal(house.get('Küche').last, 'Next');
+    await radio.control('kueche', 'pause');
+    st = radio.status().rooms.find(r => r.id === 'terrasse');
+    assert.equal(st.playing, false);
+    assert.equal(st.preset, 0, 'station from the list: no preset');
+    // a station is never matched to a playlist favorite
+    assert.equal(radio._favoriteFor({ name: 'Chill' }), null);
 });
 
 test('WiiM only (no Sonos in the house): rooms work, no discovery error', async t => {

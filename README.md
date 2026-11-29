@@ -59,6 +59,13 @@ ein und schaltet erst dann den Sender ein. Beim Senderwechsel bleibt die Lautst�
 
 Gilt für die Radio-Seite, die Datenpunkte und die SmartView-Radio-Kachel.
 
+### Sonos-Favoriten und Playlists
+
+Alle **„Meine Sonos“-Favoriten** (Sender, Spotify-/Apple-Music-Playlists, Alben …) und die **Sonos-Playlists** stehen in jedem
+Sonos-Raum als Datenpunkt `rooms.<raum>.preset` (Nummer mit Namen; Nummer schreiben = abspielen) und in der SmartView-Radio-Kachel als
+Knöpfe. Playlists und Alben laufen über die Warteschlange des Raums (sie ersetzt die bisherige). `rooms.<raum>.control` = `next` /
+`prev` / `pause` / `resume` (bei Gruppen an den führenden Lautsprecher). Neue Favoriten werden nach spätestens 10 Minuten übernommen.
+
 ### WiiM-Geräte (und andere LinkPlay-Streamer)
 
 Im Reiter „Sonos und Webserver“ unter **WiiM-Geräte** je Gerät die **IP-Adresse** (und optional einen Raumnamen) eintragen. Jedes
