@@ -20,5 +20,9 @@
   "Volume (0-100)": "Lautstärke (0–100)",
   "How": "Wie",
   "at most (only turn down)": "höchstens (nur leiser stellen)",
-  "always exactly": "immer genau"
+  "always exactly": "immer genau",
+  "WiiM (and other LinkPlay) streamers: enter them here, they become own rooms. They play the station's stream URL (Sonos favorites do not exist there) and cannot be grouped with Sonos.": "WiiM (und andere LinkPlay-) Streamer: hier eintragen, sie werden eigene Räume. Sie spielen die Stream-Adresse des Senders (Sonos-Favoriten gibt es dort nicht) und lassen sich nicht mit Sonos gruppieren.",
+  "WiiM devices": "WiiM-Geräte",
+  "Room name (empty = name of the device)": "Raumname (leer = Name des Geräts)",
+  "IP address": "IP-Adresse"
 }

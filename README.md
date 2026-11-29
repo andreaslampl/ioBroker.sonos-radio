@@ -59,6 +59,17 @@ ein und schaltet erst dann den Sender ein. Beim Senderwechsel bleibt die Lautst�
 
 Gilt für die Radio-Seite, die Datenpunkte und die SmartView-Radio-Kachel.
 
+### WiiM-Geräte (und andere LinkPlay-Streamer)
+
+Im Reiter „Sonos und Webserver“ unter **WiiM-Geräte** je Gerät die **IP-Adresse** (und optional einen Raumnamen) eintragen. Jedes
+WiiM wird ein eigener Raum – auf der Radio-Seite, als Datenpunkte `rooms.<raum>.*` und damit auch in der SmartView-Radio-Kachel.
+
+- Gespielt wird die **Stream-Adresse** des Senders (Sonos-Favoriten gibt es beim WiiM nicht) – jeder Sender braucht also eine URL.
+- Lautstärke, Stopp, Startlautstärke und der laufende Titel funktionieren wie bei Sonos.
+- WiiM und Sonos lassen sich **nicht gemeinsam gruppieren** (verschiedene Systeme). Mehrere Räume auf einmal geht trotzdem: jedes Gerät
+  spielt denselben Sender, aber nicht ganz synchron.
+- Angesprochen wird die lokale HTTP-Schnittstelle des WiiM (HTTPS mit eigenem Zertifikat, ältere LinkPlay-Geräte http) – keine Cloud.
+
 ## In VIS-2 einbinden
 
 Ein Widget **Basic → HTML** auf die Seite ziehen, auf die gewünschte Größe ziehen und eintragen

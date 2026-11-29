@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "sonos-radio",
-    "version": "0.2.1",
+    "version": "0.3.0",
     "news": {
+      "0.3.0": {
+        "en": "WiiM (LinkPlay) streamers as own rooms: play the station's stream URL, volume, stop, title, start volume - also in the SmartView radio tile",
+        "de": "WiiM- (LinkPlay-) Streamer als eigene Räume: Sender-Stream abspielen, Lautstärke, Stopp, Titel, Startlautstärke – auch in der SmartView-Radio-Kachel"
+      },
       "0.2.1": {
         "en": "Soundbar on TV (and line-in / AirPlay) shows \"Fernseher\" instead of cryptic device ids as station",
         "de": "Soundbar am Fernseher (und Line-In / AirPlay) zeigt „Fernseher“ statt kryptischer Geräte-Kennungen als Sender"
@@ -100,7 +104,8 @@
         "logo": "",
         "color": "#388e3c"
       }
-    ]
+    ],
+    "wiim": []
   },
   "objects": [],
   "instanceObjects": [

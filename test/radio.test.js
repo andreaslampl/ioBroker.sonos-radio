@@ -190,3 +190,84 @@ test('TV / line-in sources get plain names instead of device ids', () => {
     assert.equal(sourceName('x-rincon-stream:RINCON_000E58123456'), 'Line-In');
     assert.equal(sourceName('x-rincon-mp3radio://radio886.at/streams/radio_88.6/mp3'), '');
 });
+
+/** fake WiiM: LinkPlay HTTP API on http (the player falls back from https) */
+async function fakeWiim(name) {
+    const http = require('node:http');
+    const w = { name, status: 'stop', vol: 30, url: '', cmds: [] };
+    const hex = s => Buffer.from(s, 'utf8').toString('hex');
+    w.server = http.createServer((req, res) => {
+        const cmd = decodeURIComponent(new URL(req.url, 'http://x').searchParams.get('command') || '');
+        w.cmds.push(cmd);
+        let body = 'OK';
+        if (cmd === 'getStatusEx') {
+            body = JSON.stringify({ DeviceName: name, uuid: 'FF31F09E1A5A' });
+        } else if (cmd === 'getPlayerStatus') {
+            body = JSON.stringify({ status: w.status, vol: String(w.vol), mode: '10', Title: w.status === 'play' ? hex('Song im Radio') : '', Artist: w.status === 'play' ? hex('Künstler') : '', Album: '' });
+        } else if (cmd.startsWith('setPlayerCmd:play:')) {
+            w.url = cmd.slice('setPlayerCmd:play:'.length);
+            w.status = 'play';
+        } else if (cmd === 'setPlayerCmd:stop') {
+            w.status = 'stop';
+        } else if (cmd.startsWith('setPlayerCmd:vol:')) {
+            w.vol = Number(cmd.split(':')[2]);
+        } else {
+            body = 'unknown command';
+        }
+        res.end(body);
+    });
+    await new Promise(r => w.server.listen(0, '127.0.0.1', r));
+    w.host = `127.0.0.1:${w.server.address().port}`;
+    return w;
+}
+
+test('WiiM: own room, plays the stream URL, volume, stop, title (hex), start volume, together with Sonos', async t => {
+    const w = await fakeWiim('WiiM Pro Bad');
+    t.after(() => w.server.close());
+    const { house, radio } = await setup(t, { wiim: [{ name: '', host: w.host }], startVolumes: [{ room: '*', volume: 20, mode: 'max' }] });
+    const st = radio.status();
+    const bad = st.rooms.find(r => r.name === 'WiiM Pro Bad');
+    assert.ok(bad && bad.online);
+    assert.equal(bad.id, 'wiim_pro_bad');
+    // Sonos kitchen + WiiM bath at once: Sonos gets its favorite, WiiM the stream URL
+    await radio.play(['kueche', 'wiim_pro_bad'], 'oe3');
+    assert.equal(w.url, 'https://orf-live.ors-shoutcast.at/oe3-q2a');
+    assert.equal(w.vol, 20, 'start volume (was 30)');
+    assert.equal(house.get('Küche').state, 'PLAYING');
+    await radio.refresh();
+    const now = radio.status().rooms.find(r => r.id === 'wiim_pro_bad');
+    assert.equal(now.playing, true);
+    assert.equal(now.station, 'oe3');
+    assert.equal(now.title, 'Künstler - Song im Radio');
+    assert.deepEqual(now.group, []);
+    await radio.setVolume('wiim_pro_bad', 44);
+    assert.equal(w.vol, 44);
+    // switching station keeps the volume
+    await radio.play(['wiim_pro_bad'], 'kronehit');
+    assert.equal(w.vol, 44);
+    assert.equal(w.url, 'http://onair.krone.at/kronehit.mp3');
+    await radio.stop(['wiim_pro_bad']);
+    assert.equal(w.status, 'stop');
+    assert.equal(house.get('Küche').state, 'PLAYING', 'Sonos untouched');
+    // WiiM gone: offline, Sonos still works
+    w.server.close();
+    w.server.closeAllConnections();
+    await radio.refresh();
+    assert.equal(radio.status().rooms.find(r => r.id === 'wiim_pro_bad').online, false);
+    await assert.rejects(radio.play(['wiim_pro_bad'], 'oe3'), /nicht erreichbar/);
+});
+
+test('WiiM only (no Sonos in the house): rooms work, no discovery error', async t => {
+    const w = await fakeWiim('WiiM Mini');
+    t.after(() => w.server.close());
+    const radio = new Radio({ stations: STATIONS, wiim: [{ name: 'Büro', host: w.host }], log: quiet, pollInterval: 100000, discoverFn: async () => [] });
+    t.after(() => radio.close());
+    await radio.start();
+    assert.deepEqual(radio.status().rooms.map(r => [r.id, r.online]), [['buero', true]]);
+    await radio.play(['buero'], 'Radio 88.6');
+    assert.equal(w.url, 'http://radio886.at/streams/radio_88.6/mp3');
+    const noUrl = new Radio({ stations: [{ name: 'Nur Favorit', favorite: 'X' }], wiim: [{ name: 'Büro', host: w.host }], log: quiet, pollInterval: 100000, discoverFn: async () => [] });
+    t.after(() => noUrl.close());
+    await noUrl.start();
+    await assert.rejects(noUrl.play(['buero'], 'nur_favorit'), /Stream-Adresse/);
+});

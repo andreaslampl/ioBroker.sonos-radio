@@ -36,6 +36,15 @@ no dependency on the sonos adapter.
 - 0.2.1: owner saw cryptic text as station while the TV ran -> `sourceName(uri)` in sonos.js: x-sonos-htastream = Fernseher,
   x-rincon-stream = Line-In, x-sonos-vli/airplay = AirPlay / Bluetooth; nowPlaying returns that name, no title.
 
+- 0.3.0: owner asked for WiiM in the radio tile -> `lib/wiim.js` `WiimPlayer` (LinkPlay HTTP API `/httpapi.asp?command=`: https with
+  own cert first, http fallback, remembered; getStatusEx name, getPlayerStatus status/vol/Title/Artist hex -> `unhex()`, cached 1 s,
+  setPlayerCmd:play:<url> (only & and # escaped), stop, vol; `lastUri` -> nowPlaying uri = radioUri(lastUri) for station matching).
+  Config table `wiim` [{name, host}]. Radio: WiiM rooms (`wiim: true`, uuid/coordinator `wiim:<host>`, player kept per host,
+  online = answers each round), Sonos topology failure tolerated when WiiM exist, WiiM hosts never used as Sonos topology
+  candidates (a WiiM answered the SOAP request with an empty list -> all Sonos rooms went offline), play() splits targets (WiiM
+  need station.url, start volume, no grouping), stop() -> WiiM stop. Tests with a fake LinkPlay server (http); https checked once
+  in the scratchpad (self-signed). Not yet with the owner's WiiM.
+
 ## Conventions
 
 - UI texts and README in German, code and comments in English.

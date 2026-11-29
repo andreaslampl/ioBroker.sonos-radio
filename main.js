@@ -50,6 +50,7 @@ class SonosRadio extends utils.Adapter {
         this.radio = new Radio({
             stations,
             hosts,
+            wiim: Array.isArray(this.config.wiim) ? this.config.wiim : [],
             log: this.log,
             pollInterval: (Number(this.config.pollInterval) || 4) * 1000,
             startVolumes: Array.isArray(this.config.startVolumes) ? this.config.startVolumes : [],

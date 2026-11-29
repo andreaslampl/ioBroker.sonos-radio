@@ -83,6 +83,34 @@
           "xs": 12,
           "sm": 3
         },
+        "wiimHelp": {
+          "type": "staticText",
+          "text": "WiiM (and other LinkPlay) streamers: enter them here, they become own rooms. They play the station's stream URL (Sonos favorites do not exist there) and cannot be grouped with Sonos.",
+          "newLine": true,
+          "xs": 12
+        },
+        "wiim": {
+          "type": "table",
+          "label": "WiiM devices",
+          "newLine": true,
+          "xs": 12,
+          "items": [
+            {
+              "type": "text",
+              "attr": "name",
+              "title": "Room name (empty = name of the device)",
+              "width": "50%",
+              "default": ""
+            },
+            {
+              "type": "text",
+              "attr": "host",
+              "title": "IP address",
+              "width": "50%",
+              "default": ""
+            }
+          ]
+        },
         "port": {
           "type": "port",
           "label": "Web server port",
